@@ -8,7 +8,7 @@ repos:
         types: [python]
         pass_filenames: false # whole-program analysis
   - repo: https://github.com/astral-sh/ruff-pre-commit
-    rev: v0.17.5
+    rev: v0.17.6
     hooks:
       - id: ruff-check
         args: ["--fix"]
