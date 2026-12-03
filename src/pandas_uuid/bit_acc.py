@@ -68,17 +68,24 @@ class bits:  # noqa: N801
     ) -> NDArray[np.uint64]:
         """Read each element’s bits `s.start:s.stop` as an unsigned integer."""
         start, stop = self._bounds(s)
-        # bytes the field lives in, and how far it sits from their right edge
-        lo, hi = start // 8, -(-stop // 8)
-        if (n := hi - lo) > 8:  # noqa: PLR2004
+        if stop - start > 64:  # noqa: PLR2004
             msg = f"can only read up to 64 bits at once, not bits {start}:{stop}"
             raise NotImplementedError(msg)
+        # bytes the field lives in, and how far it sits from their right edge
+        lo, hi = start // 8, -(-stop // 8)
+        r = hi * 8 - stop
+        mask = 2 ** (stop - start) - 1
         v = np.ascontiguousarray(self.arr).view(np.uint8).reshape(-1, self.arr.itemsize)
+        if (n := hi - lo) > 8:  # noqa: PLR2004
+            # unaligned 64 bit field spanning 9 bytes: shift the first 8 up,
+            # fill in the last byte’s top bits; overflow is above the field anyway
+            head = v[:, lo : lo + 8].view(">u8")[:, 0]
+            return ((head << (8 - r)) | (v[:, lo + 8] >> r).astype(np.uint64)) & mask
         # right-align the field’s bytes in a big-endian uint64, then shift it down
         padded = np.zeros((len(v), 8), dtype=np.uint8)
         padded[:, -n:] = v[:, lo:hi]
         ints = padded.view(">u8").reshape(-1)
-        return (ints >> (hi * 8 - stop)) & (2 ** (stop - start) - 1)
+        return (ints >> r) & mask
 
     def _bounds(self, s: slice[int, int, Literal[1] | None]) -> tuple[int, int]:
         if (

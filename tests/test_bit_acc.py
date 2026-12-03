@@ -52,6 +52,7 @@ def test_getitem_roundtrip() -> None:
         (slice(0, 48), 0xDEADBEEFCAFE),
         (slice(48, 52), 7),
         (slice(64, 66), 2),
+        (slice(4, 68), 0xFEDCBA9876543210),  # unaligned 64 bits span 9 bytes
     ]:
         bits(arr)[s] = pat
         assert list(bits(arr)[s]) == [pat] * 3
