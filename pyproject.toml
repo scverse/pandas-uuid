@@ -74,9 +74,6 @@ matrix.deps.env-vars = [
   { key = "UV_PRERELEASE", value = "allow", if = [
     "pre",
   ] },
-  { key = "UV_FIND_LINKS", value = "https://pypi.anaconda.org/scientific-python-nightly-wheels/simple/pyarrow/", if = [
-    "pre",
-  ] },
 ]
 
 [tool.hatch.envs.hatch-check-types]
