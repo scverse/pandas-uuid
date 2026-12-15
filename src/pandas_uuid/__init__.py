@@ -4,12 +4,21 @@
 from __future__ import annotations
 
 import abc
+import operator
 import re
 from collections.abc import Iterable
 from dataclasses import dataclass, field, replace
 from functools import cache, cached_property
 from importlib.util import find_spec
-from typing import TYPE_CHECKING, Literal, cast, get_args, overload, override
+from typing import (
+    TYPE_CHECKING,
+    Literal,
+    SupportsIndex,
+    cast,
+    get_args,
+    overload,
+    override,
+)
 from uuid import UUID
 
 import numpy as np
@@ -603,8 +612,8 @@ class ArrowUuidArray(BaseUuidArray, ArrowExtensionArray):  # ty:ignore[incompati
     def __getitem__(
         self, item: ScalarIndexer | SequenceIndexer
     ) -> Self | UUID | NAType:  # ty:ignore[incompatible-method-override]
-        if isinstance(item, int | np.integer):
-            elem = cast("pa.UuidScalar", self._pa_array[item])
+        if isinstance(item, SupportsIndex):
+            elem = self._pa_array[operator.index(item)]
             return elem.as_py() if elem.is_valid else self.dtype.na_value
 
         item = check_array_indexer(self, item)
