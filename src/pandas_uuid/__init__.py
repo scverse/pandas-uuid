@@ -221,7 +221,9 @@ class UuidDtype(ExtensionDtype):
 
     # IO
 
-    def __from_arrow__(self, array: pa.Array | pa.ChunkedArray) -> ArrowExtensionArray:
+    def __from_arrow__(
+        self, array: pa.UuidArray | pa.ChunkedArray[pa.UuidScalar]
+    ) -> ArrowExtensionArray:
         """PyArrow extension API for :meth:`pyarrow.Array.to_pandas`.
 
         Incomplete because :meth:`pyarrow.UuidType.to_pandas_dtype`
@@ -516,7 +518,7 @@ class UuidArray(BaseUuidArray, NumpyExtensionArray):
 class ArrowUuidArray(BaseUuidArray, ArrowExtensionArray):  # ty:ignore[incompatible-method-override]
     """Extension array for storing uuid data in a :class:`pyarrow.ChunkedArray`."""
 
-    _pa_array: pa.ChunkedArray[pa.UuidScalar]
+    _pa_array: pa.ChunkedArray[pa.UuidScalar]  # ty: ignore[incompatible-mutable-override]
     _dtype: UuidDtype  # ty: ignore[incompatible-attribute-override]
 
     @override
@@ -572,7 +574,7 @@ class ArrowUuidArray(BaseUuidArray, ArrowExtensionArray):  # ty:ignore[incompati
                     type=pa.uuid(),
                 ),
             )
-            self._pa_array = pa.chunked_array([chunk])  # ty:ignore[invalid-assignment]
+            self._pa_array = pa.chunked_array([chunk])
         self._dtype = dtype if dtype is not None else UuidDtype("pyarrow")
         if self._dtype.version is not None:
             check_version(arrow_to_void(self._pa_array), self._dtype.version)
@@ -648,17 +650,24 @@ class ArrowUuidArray(BaseUuidArray, ArrowExtensionArray):  # ty:ignore[incompati
         values = pa.chunked_array(
             [chunk for x in to_concat for chunk in x._pa_array.chunks]  # noqa: SLF001
         )
-        return to_concat[0]._from_pyarrow_array(values, _concat_dtype(to_concat))  # ty:ignore[invalid-argument-type]  # noqa: SLF001
+        return to_concat[0]._from_pyarrow_array(values, _concat_dtype(to_concat))  # noqa: SLF001
 
     # Helpers
 
     @override
     def _from_pyarrow_array(
         self,
-        pa_array: pa.Array[pa.UuidScalar] | pa.ChunkedArray[pa.UuidScalar],
+        pa_array: pa.Array | pa.ChunkedArray,
         dtype: UuidDtype | None = None,
     ) -> Self:
         """Wrap `pa_array` derived from this array, preserving dtype in e.g. `.copy`."""
+        import pyarrow as pa
+
+        # https://github.com/zen-xu/pyarrow-stubs/issues/316
+        pa_array = cast(
+            "pa.Array[pa.UuidScalar] | pa.ChunkedArray[pa.UuidScalar]",
+            pa_array.cast(pa.uuid()),
+        )
         new = type(self)(pa_array)
         new._dtype = self.dtype if dtype is None else dtype  # noqa: SLF001
         return new
