@@ -663,6 +663,7 @@ class ArrowUuidArray(BaseUuidArray, ArrowExtensionArray):  # ty:ignore[incompati
         """Wrap `pa_array` derived from this array, preserving dtype in e.g. `.copy`."""
         import pyarrow as pa
 
+        # https://github.com/zen-xu/pyarrow-stubs/issues/316
         pa_array = cast(
             "pa.Array[pa.UuidScalar] | pa.ChunkedArray[pa.UuidScalar]",
             pa_array.cast(pa.uuid()),
