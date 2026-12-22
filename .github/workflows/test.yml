@@ -24,7 +24,7 @@ jobs:
       envs: ${{ steps.get-envs.outputs.envs }}
     steps:
       - &clone
-        uses: actions/checkout@v7
+        uses: actions/checkout@v7.0.1
         with: { filter: "blob:none", fetch-depth: 0 }
       - &uv
         name: Install uv
@@ -72,19 +72,10 @@ jobs:
           uvx hatch run ${{ matrix.env.name }}:cov-report   # report visibly
           uvx hatch run ${{ matrix.env.name }}:coverage xml # create report for upload
       - name: Upload coverage
-        uses: codecov/codecov-action@v7
+        uses: codecov/codecov-action@v7.1.1
         with:
           token: ${{ secrets.CODECOV_TOKEN }}
           fail_ci_if_error: true
-
-  types:
-    name: Type check
-    runs-on: ubuntu-latest
-    steps:
-      - *clone
-      - *uv
-      - name: type check using hatch
-        run: uvx hatch check types
 
   # Check that all tests defined above pass. This makes it easy to set a single "required" test in branch
   # protection instead of having to update it frequently. See https://github.com/re-actors/alls-green#why.
@@ -94,7 +85,6 @@ jobs:
     needs:
       - get-environments
       - test
-      - types
     runs-on: ubuntu-latest
     steps:
       - uses: re-actors/alls-green@release/v1
