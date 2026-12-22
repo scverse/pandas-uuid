@@ -21,6 +21,11 @@ repos:
     rev: v0.9.3
     hooks:
       - id: taplo-format
+        exclude: pyproject[.]toml$
+  - repo: https://github.com/tox-dev/pyproject-fmt
+    rev: v2.31.6
+    hooks:
+      - id: pyproject-fmt
   - repo: https://github.com/pre-commit/pre-commit-hooks
     rev: v6.0.0
     hooks:
