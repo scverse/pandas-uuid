@@ -563,16 +563,12 @@ class ArrowUuidArray(BaseUuidArray, ArrowExtensionArray):  # ty:ignore[incompati
             # TODO: make construction from elements more efficient
             #       (both numpy and pyarrow)
             # https://github.com/scverse/pandas-uuid/issues/2
-            # cast because of https://github.com/apache/arrow/issues/48470
-            chunk = cast(
-                "pa.Array[pa.UuidScalar]",
-                pa.array(
-                    [
-                        None if pd.isna(x) else _to_uuid_pyarrow(x).cast(pa.binary(16))  # ty:ignore[invalid-argument-type]
-                        for x in values
-                    ],
-                    type=pa.uuid(),
-                ),
+            chunk = pa.array(
+                [
+                    None if pd.isna(x) else _to_uuid_pyarrow(x).cast(pa.binary(16))  # ty:ignore[invalid-argument-type]
+                    for x in values
+                ],
+                type=pa.uuid(),
             )
             self._pa_array = pa.chunked_array([chunk])
         self._dtype = dtype if dtype is not None else UuidDtype("pyarrow")
@@ -663,12 +659,7 @@ class ArrowUuidArray(BaseUuidArray, ArrowExtensionArray):  # ty:ignore[incompati
         """Wrap `pa_array` derived from this array, preserving dtype in e.g. `.copy`."""
         import pyarrow as pa
 
-        # https://github.com/zen-xu/pyarrow-stubs/issues/316
-        pa_array = cast(
-            "pa.Array[pa.UuidScalar] | pa.ChunkedArray[pa.UuidScalar]",
-            pa_array.cast(pa.uuid()),
-        )
-        new = type(self)(pa_array)
+        new = type(self)(pa_array.cast(pa.uuid()))
         new._dtype = self.dtype if dtype is None else dtype  # noqa: SLF001
         return new
 
